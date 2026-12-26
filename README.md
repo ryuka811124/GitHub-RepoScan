@@ -1,6 +1,12 @@
 # GitHub Repo Scan
 
-Enter a public GitHub repository link to see its history and check its files for malware. Nothing from the repository is run or saved.
+<img src="public/logo.png" alt="GitHub Repo Scan logo" width="160">
+
+GitHub Repo Scan is a web app that helps you decide whether to trust a public GitHub repository before you clone it. Paste a link and click **Analyze** to see the project's key facts, such as its age, activity and contributors, along with a malware check of its files. Nothing from the repository is run or saved.
+
+**Try it: [github-reposcan.vercel.app](https://github-reposcan.vercel.app)**
+
+Built with Next.js, React and TypeScript.
 
 ## What it shows
 
@@ -40,7 +46,3 @@ Open http://localhost:3000. Run the tests with `npm test`.
 | `VIRUSTOTAL_MAX_LOOKUPS` | Optional | Lookups per scan. Defaults to 4. |
 
 Create the GitHub token under Settings > Developer settings > Fine-grained tokens. Choose public repositories only and add no other permissions.
-
-## Deploy to Vercel
-
-Import the repository at https://vercel.com/new, add the variables above, and deploy. No other settings are needed.
