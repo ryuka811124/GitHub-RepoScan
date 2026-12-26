@@ -1,10 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { parseRepo } from "@/lib/parse.ts";
 import type { RepoInfo, ScanResult } from "@/lib/types.ts";
-import { Facts } from "./Facts.tsx";
-import { ScanReport } from "./ScanReport.tsx";
+import logo from "@/public/logo.png";
+import { Facts, RepoTitle } from "./Facts.tsx";
+import { ScanDetails, VerdictBanner } from "./ScanReport.tsx";
 
 export type Load<T> = { state: "loading" } | { state: "done"; data: T } | { state: "failed"; message: string };
 
@@ -80,49 +82,56 @@ export function Analyzer() {
 
   return (
     <>
-      <header className="intro">
-        <h1>GitHub Repo Scan</h1>
-        <p>See a repository’s history and check its files for malware before you clone it.</p>
-        <form onSubmit={submit} noValidate>
-          <label htmlFor="repo">Repository link</label>
-          <div className="field">
-            <input
-              id="repo"
-              type="url"
-              inputMode="url"
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="https://github.com/owner/name"
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-              aria-invalid={inputError !== null}
-              aria-describedby={inputError ? "repo-error" : undefined}
-            />
-            <button type="submit" disabled={busy}>
-              {busy ? "Analyzing…" : "Analyze"}
-            </button>
+      <header className={target ? "hero compact" : "hero"}>
+        <div className="wrap">
+          <Image className="logo" src={logo} alt="" sizes="(max-width: 48rem) 11rem, 27rem" preload />
+          <div className="intro">
+            <h1>GitHub Repo Scan</h1>
+            <p>See a repository’s history and check its files for malware before you clone it.</p>
           </div>
-          {inputError && (
-            <p id="repo-error" className="error" role="alert">
-              {inputError}
-            </p>
-          )}
-        </form>
+          <form onSubmit={submit} noValidate>
+            <label htmlFor="repo">Repository link</label>
+            <div className="field">
+              <input
+                id="repo"
+                type="url"
+                inputMode="url"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="https://github.com/owner/name"
+                value={input}
+                onChange={(event) => setInput(event.target.value)}
+                aria-invalid={inputError !== null}
+                aria-describedby={inputError ? "repo-error" : undefined}
+              />
+              <button type="submit" disabled={busy}>
+                {busy ? "Analyzing…" : "Analyze"}
+              </button>
+            </div>
+            {inputError && (
+              <p id="repo-error" className="error" role="alert">
+                {inputError}
+              </p>
+            )}
+          </form>
+        </div>
       </header>
 
       {target && (
-        <article aria-busy={busy}>
+        <main className="wrap" aria-busy={busy}>
           {sameFailure ? (
             <p className="failure" role="alert">
               {info.message}
             </p>
           ) : (
             <>
-              <ScanReport scan={scan} />
-              <Facts target={target} info={info} />
+              <RepoTitle target={target} info={info} />
+              <VerdictBanner scan={scan} />
+              <Facts info={info} />
+              {scan.state === "done" && <ScanDetails result={scan.data} />}
             </>
           )}
-        </article>
+        </main>
       )}
     </>
   );

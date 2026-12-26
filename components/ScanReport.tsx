@@ -71,66 +71,94 @@ function FindingItem({ finding, repo }: { finding: Finding; repo: string }) {
   );
 }
 
-export function ScanReport({ scan }: { scan: Load<ScanResult> }) {
-  if (scan.state !== "done") {
-    const failed = scan.state === "failed";
-    return (
-      <section>
-        <div className={`verdict ${failed ? "caution" : "neutral working"}`} role="status">
-          <h2>{failed ? "The malware check did not run" : "Checking files for malware…"}</h2>
-          <p>{failed ? scan.message : "Small projects take a few seconds. Very large ones can take up to a minute."}</p>
-        </div>
-      </section>
-    );
-  }
+const ICONS: Record<string, string> = {
+  good: "m7 12.5 3.5 3.5L17 9",
+  caution: "M12 7v6m0 3.5v.01",
+  danger: "m8.5 8.5 7 7m0-7-7 7",
+  neutral: "M8 12h8",
+};
 
-  const result = scan.data;
-  const verdict = VERDICTS[result.verdict];
-  const files =
-    result.filesTotal !== null && result.filesTotal > result.filesScanned
-      ? `${number(result.filesScanned)} of ${number(result.filesTotal)}`
-      : number(result.filesScanned);
+export function VerdictBanner({ scan }: { scan: Load<ScanResult> }) {
+  const { tone, title, text } =
+    scan.state === "done"
+      ? VERDICTS[scan.data.verdict]
+      : scan.state === "failed"
+        ? { tone: "caution", title: "The malware check did not run", text: scan.message }
+        : {
+            tone: "neutral",
+            title: "Checking files for malware…",
+            text: "Small projects take a few seconds. Very large ones can take up to a minute.",
+          };
+  return (
+    <section className={`verdict ${tone}`} role="status">
+      {scan.state === "loading" ? (
+        <span className="spinner" aria-hidden="true" />
+      ) : (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="11" />
+          <path d={ICONS[tone]} />
+        </svg>
+      )}
+      <div>
+        <h2>{title}</h2>
+        <p>{text}</p>
+      </div>
+    </section>
+  );
+}
+
+export function ScanDetails({ result }: { result: ScanResult }) {
+  if (result.verdict === "empty") return null;
+  const partial = result.filesTotal !== null && result.filesTotal > result.filesScanned;
 
   return (
     <section>
-      <div className={`verdict ${verdict.tone}`} role="status">
-        <h2>{verdict.title}</h2>
-        <p>{verdict.text}</p>
-      </div>
+      <h2>Malware check</h2>
+      <dl className="tiles three">
+        <div>
+          <dt>Files read</dt>
+          <dd>
+            {number(result.filesScanned)}
+            <small>{partial ? `Of ${number(result.filesTotal!)} on the default branch` : "On the default branch"}</small>
+          </dd>
+        </div>
+        <div>
+          <dt>Dependencies checked</dt>
+          <dd>
+            {number(result.dependenciesChecked)}
+            <small>Against known malicious packages</small>
+          </dd>
+        </div>
+        <div>
+          <dt>Programs and archives</dt>
+          <dd>
+            {number(result.binariesFound)}
+            <small>
+              {result.binariesFound === 0 ? "None in the repository" : `${number(result.binariesChecked)} checked by antivirus engines`}
+            </small>
+          </dd>
+        </div>
+      </dl>
 
       {result.findings.length > 0 && (
-        <ul className="findings">
-          {result.findings.map((finding) => (
-            <FindingItem key={`${finding.id}:${finding.severity}`} finding={finding} repo={result.fullName} />
-          ))}
-        </ul>
+        <>
+          <h3 className="list-title">Findings</h3>
+          <ul className="findings">
+            {result.findings.map((finding) => (
+              <FindingItem key={`${finding.id}:${finding.severity}`} finding={finding} repo={result.fullName} />
+            ))}
+          </ul>
+        </>
       )}
 
-      {result.verdict !== "empty" && (
-        <div className="coverage">
-          <h3>What was checked</h3>
+      {(result.gaps.length > 0 || result.notes.length > 0) && (
+        <div className="gaps">
+          <h3>{result.gaps.length > 0 ? "Not checked" : "Also worth knowing"}</h3>
           <ul>
-            <li>{files} files on the default branch, read for malicious code patterns</li>
-            <li>{number(result.dependenciesChecked)} dependencies, compared with a list of known malicious packages</li>
-            <li>
-              {result.binariesFound === 0
-                ? "No compiled programs or archives in the repository"
-                : `${number(result.binariesChecked)} of ${number(result.binariesFound)} programs and archives, looked up with antivirus engines`}
-            </li>
+            {[...result.gaps, ...result.notes].map((text) => (
+              <li key={text}>{text}</li>
+            ))}
           </ul>
-          {result.gaps.length > 0 && (
-            <>
-              <h3>What was not checked</h3>
-              <ul>
-                {result.gaps.map((gap) => (
-                  <li key={gap}>{gap}</li>
-                ))}
-              </ul>
-            </>
-          )}
-          {result.notes.map((note) => (
-            <p key={note}>{note}</p>
-          ))}
         </div>
       )}
     </section>
